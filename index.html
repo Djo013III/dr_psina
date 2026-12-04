@@ -31,21 +31,32 @@
             color: #d0d0c0;
         }
 
-        /* ===== ФОН: image1.png с лёгким размытием ===== */
+        /* ===== ФОН: ВИДЕО (с музыкой) ===== */
+        .bg-video {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translate(-50%, -50%) scale(1.05);
+            z-index: 0;
+            object-fit: cover;
+            filter: blur(4px) brightness(0.6);
+        }
+
+        /* Тёмная вуаль для читаемости текста */
         body::before {
             content: '';
             position: fixed;
-            inset: -20px;
-            background-image: url('image1.png');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            filter: blur(6px) brightness(0.7);
-            transform: scale(1.05);
+            inset: 0;
+            background: rgba(10, 10, 8, 0.5);
             z-index: 0;
+            pointer-events: none;
         }
 
-        /* Зерно поверх размытия для текстуры */
+        /* Зерно поверх видео */
         body::after {
             content: '';
             position: fixed;
@@ -54,6 +65,43 @@
             pointer-events: none;
             z-index: 1;
             mix-blend-mode: overlay;
+        }
+
+        /* ===== Кнопка отключения звука видео ===== */
+        .mute-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            width: 52px;
+            height: 52px;
+            border-radius: 6px;
+            background: rgba(30, 30, 24, 0.85);
+            border: 2px solid var(--frame-color);
+            color: var(--frame-color);
+            font-size: 1.4rem;
+            font-family: 'Rubik Mono One', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--frame-glow);
+            transition: 0.2s ease;
+            backdrop-filter: blur(4px);
+            user-select: none;
+        }
+
+        .mute-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--frame-glow);
+        }
+
+        .mute-btn.muted {
+            color: #6b6b5a;
+            border-color: #6b6b5a;
+            box-shadow: none;
+            background: rgba(20, 20, 15, 0.7);
         }
 
         /* ===== ФОН: летающие теги ===== */
@@ -108,7 +156,6 @@
             transform: rotate(-0.4deg);
         }
 
-        /* Скотч по углам (голубоватый) */
         .casino::before {
             content: '';
             position: absolute;
@@ -139,7 +186,6 @@
             backdrop-filter: blur(1px);
         }
 
-        /* Брызги краски */
         .splatter {
             position: absolute;
             pointer-events: none;
@@ -208,8 +254,7 @@
             gap: 14px;
             margin: 10px 0 30px;
             padding: 20px 16px;
-            background:
-                linear-gradient(180deg, #14140f 0%, #1e1e18 100%);
+            background: linear-gradient(180deg, #14140f 0%, #1e1e18 100%);
             border-radius: 4px;
             box-shadow:
                 inset 0 0 40px rgba(0, 0, 0, 0.95),
@@ -241,8 +286,7 @@
         .reel-wrap {
             width: 120px;
             height: 150px;
-            background:
-                radial-gradient(circle at 30% 30%, #d8d0b8 0%, #b8b09a 60%, #9a9280 100%);
+            background: radial-gradient(circle at 30% 30%, #d8d0b8 0%, #b8b09a 60%, #9a9280 100%);
             border-radius: 2px;
             box-shadow:
                 inset 0 -6px 0 #6a6458,
@@ -281,8 +325,7 @@
             justify-content: center;
             font-size: 4.4rem;
             flex-shrink: 0;
-            background:
-                linear-gradient(180deg, #cfc7ad 0%, #b8b098 100%);
+            background: linear-gradient(180deg, #cfc7ad 0%, #b8b098 100%);
             border-bottom: 1px solid #8a8470;
             user-select: none;
             text-shadow: 2px 2px 0 rgba(60, 55, 45, 0.35);
@@ -506,6 +549,7 @@
             .message.big-win { font-size: 1.4rem; }
             .bg-symbol { font-size: 1.8rem; }
             .casino::before, .casino::after { width: 60px; height: 20px; }
+            .mute-btn { width: 44px; height: 44px; font-size: 1.1rem; top: 12px; right: 12px; }
         }
 
         @media (max-width: 420px) {
@@ -518,6 +562,14 @@
     </style>
 </head>
 <body>
+
+    <!-- ВИДЕОФОН С МУЗЫКОЙ (зацикленный) -->
+    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline>
+        <source src="video1.mp4" type="video/mp4">
+    </video>
+
+    <!-- Кнопка отключения звука ВИДЕО (звуки казино остаются) -->
+    <button class="mute-btn" id="muteBtn" title="Отключить/включить звук видео">V</button>
 
     <div class="bg-animation" id="bgAnimation"></div>
 
@@ -547,30 +599,60 @@
         <div class="footer">BIBURY ANIMATION · 2026 · 18+</div>
     </div>
 
-    <!-- Фоновая музыка из файла audio1 (зацикленная, громкость 0.1) -->
-    <audio id="bgMusic" src="audio1.mp3" loop></audio>
-
     <script>
         (function() {
-            // ===== ФОНОВАЯ МУЗЫКА =====
-            const bgMusic = document.getElementById('bgMusic');
-            bgMusic.volume = 0.1; // Громкость 0.1
+            // ===== ВИДЕО И ЕГО ЗВУК =====
+            const bgVideo = document.getElementById('bgVideo');
+            const muteBtn = document.getElementById('muteBtn');
 
-            function startMusic() {
-                if (bgMusic.paused) {
-                    bgMusic.play().catch(() => {});
-                }
+            // Громкость видео 0.1
+            bgVideo.volume = 0.1;
+
+            // Автозапуск видео со звуком (браузеры блокируют автозвук — стартуем при первом клике)
+            let videoStarted = false;
+
+            function startVideoWithSound() {
+                if (videoStarted) return;
+                bgVideo.muted = false;
+                bgVideo.volume = 0.1;
+                bgVideo.play().catch(() => {
+                    // если всё ещё блокируется — остаёмся в mute, пользователь нажмёт V
+                    bgVideo.muted = true;
+                });
+                videoStarted = true;
             }
 
-            document.addEventListener('click', function initMusic() {
-                startMusic();
-                document.removeEventListener('click', initMusic);
+            // При первом клике/пробеле включаем звук видео
+            document.addEventListener('click', function initVideoSound() {
+                startVideoWithSound();
+                document.removeEventListener('click', initVideoSound);
             }, { once: true });
 
-            document.addEventListener('keydown', function initMusicKey() {
-                startMusic();
-                document.removeEventListener('keydown', initMusicKey);
+            document.addEventListener('keydown', function initVideoSoundKey() {
+                startVideoWithSound();
+                document.removeEventListener('keydown', initVideoSoundKey);
             }, { once: true });
+
+            // Кнопка V — отключает/включает ТОЛЬКО звук видео
+            let isMuted = false;
+
+            muteBtn.addEventListener('click', function(e) {
+                e.stopPropagation(); // чтобы не триггерить общий обработчик
+                isMuted = !isMuted;
+
+                if (isMuted) {
+                    bgVideo.muted = true;
+                    muteBtn.classList.add('muted');
+                    muteBtn.textContent = '✕';
+                } else {
+                    bgVideo.muted = false;
+                    bgVideo.volume = 0.1;
+                    muteBtn.classList.remove('muted');
+                    muteBtn.textContent = 'V';
+                    // на случай, если браузер поставил на паузу
+                    if (bgVideo.paused) bgVideo.play().catch(() => {});
+                }
+            });
 
             // ===== ЗВУКОВЫЕ ЭФФЕКТЫ (Web Audio API) =====
             let audioCtx = null;
