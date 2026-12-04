@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚬 Табакошка · Уличный слот</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik+Mono+One&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --frame-color: #a8d8ea;
+            --frame-glow: rgba(168, 216, 234, 0.4);
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #15150f;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+            font-family: 'Rubik', 'Segoe UI', sans-serif;
+            color: #d0d0c0;
+        }
+
+        /* ===== ФОН: image1.png с лёгким размытием ===== */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: -20px;
+            background-image: url('image1.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            filter: blur(6px) brightness(0.7);
+            transform: scale(1.05);
+            z-index: 0;
+        }
+
+        /* Зерно поверх размытия для текстуры */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+            mix-blend-mode: overlay;
+        }
+
+        /* ===== ФОН: летающие теги ===== */
+        .bg-animation {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .bg-symbol {
+            position: absolute;
+            animation: floatSymbol linear infinite;
+            user-select: none;
+            opacity: 0.15;
+            font-family: 'Permanent Marker', cursive;
+        }
+
+        .bg-symbol.smoke { color: #9aa89a; text-shadow: 0 0 12px rgba(150, 170, 150, 0.5); }
+        .bg-symbol.butt { color: #d0b070; text-shadow: 0 0 10px rgba(208, 176, 112, 0.4); }
+        .bg-symbol.tag { color: #ff8c2a; text-shadow: 0 0 15px rgba(255, 140, 42, 0.6); font-size: 1.4rem; }
+        .bg-symbol.trash { color: #6b7a6b; }
+
+        @keyframes floatSymbol {
+            0% { transform: translateY(110vh) rotate(-15deg) scale(0.6); opacity: 0; }
+            12% { opacity: 0.2; }
+            88% { opacity: 0.2; }
+            100% { transform: translateY(-10vh) rotate(25deg) scale(1.2); opacity: 0; }
+        }
+
+        /* ===== КОРПУС АВТОМАТА ===== */
+        .casino {
+            max-width: 780px;
+            width: 100%;
+            background:
+                radial-gradient(circle at 10% 20%, rgba(168, 216, 234, 0.08) 0%, transparent 30%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.4) 0%, transparent 40%),
+                linear-gradient(145deg, #3a3a32 0%, #2a2a24 40%, #1e1e18 100%);
+            padding: 40px 28px 50px;
+            border-radius: 6px;
+            box-shadow:
+                0 0 0 3px var(--frame-color),
+                0 0 0 6px rgba(168, 216, 234, 0.3),
+                0 30px 60px rgba(0, 0, 0, 0.95),
+                0 0 40px var(--frame-glow),
+                inset 0 0 80px rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--frame-color);
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            transform: rotate(-0.4deg);
+        }
+
+        /* Скотч по углам (голубоватый) */
+        .casino::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            width: 80px;
+            height: 26px;
+            background: rgba(168, 216, 234, 0.35);
+            border: 1px dashed rgba(168, 216, 234, 0.5);
+            transform: rotate(-8deg);
+            z-index: 20;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(1px);
+        }
+
+        .casino::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            right: 30px;
+            width: 90px;
+            height: 26px;
+            background: rgba(168, 216, 234, 0.3);
+            border: 1px dashed rgba(168, 216, 234, 0.45);
+            transform: rotate(6deg);
+            z-index: 20;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(1px);
+        }
+
+        /* Брызги краски */
+        .splatter {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .splatter.orange {
+            top: 15px; right: 20px;
+            width: 120px; height: 120px;
+            background: radial-gradient(circle, rgba(255, 140, 42, 0.35) 0%, transparent 70%);
+            filter: blur(2px);
+        }
+        .splatter.blue {
+            bottom: 30px; left: 15px;
+            width: 90px; height: 90px;
+            background: radial-gradient(circle, rgba(168, 216, 234, 0.3) 0%, transparent 70%);
+            filter: blur(2px);
+        }
+
+        .header {
+            display: inline-block;
+            padding: 6px 18px;
+            font-size: 2.4rem;
+            font-weight: 400;
+            color: #ff8c2a;
+            font-family: 'Permanent Marker', cursive;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+            user-select: none;
+            cursor: pointer;
+            transition: 0.2s ease;
+            text-shadow:
+                3px 3px 0 #1a1a14,
+                0 0 25px rgba(255, 140, 42, 0.6),
+                0 0 50px rgba(255, 140, 42, 0.3);
+            transform: rotate(-2deg) skewX(-3deg);
+            position: relative;
+            line-height: 1.1;
+        }
+
+        .header:hover {
+            transform: rotate(1deg) skewX(2deg) scale(1.04);
+            text-shadow:
+                3px 3px 0 #1a1a14,
+                0 0 35px rgba(255, 140, 42, 0.9),
+                0 0 70px rgba(255, 140, 42, 0.5);
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: -5%;
+            width: 110%;
+            height: 6px;
+            background: #ff8c2a;
+            transform: rotate(-1deg);
+            opacity: 0.7;
+            filter: blur(1px);
+            box-shadow: 0 0 12px #ff8c2a;
+        }
+
+        /* ===== БАРАБАНЫ ===== */
+        .reels {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin: 10px 0 30px;
+            padding: 20px 16px;
+            background:
+                linear-gradient(180deg, #14140f 0%, #1e1e18 100%);
+            border-radius: 4px;
+            box-shadow:
+                inset 0 0 40px rgba(0, 0, 0, 0.95),
+                0 8px 0 #0a0a08,
+                0 12px 20px rgba(0, 0, 0, 0.7),
+                0 0 0 1px rgba(168, 216, 234, 0.3);
+            border: 1px solid rgba(168, 216, 234, 0.4);
+            position: relative;
+            transform: rotate(0.3deg);
+        }
+
+        .reels::before {
+            content: 'NO SMOKING';
+            position: absolute;
+            top: -10px;
+            right: 14px;
+            background: #1a1a14;
+            color: #ff4a4a;
+            font-family: 'Rubik Mono One', sans-serif;
+            font-size: 0.6rem;
+            padding: 2px 8px;
+            letter-spacing: 2px;
+            transform: rotate(-4deg);
+            border: 1px solid #ff4a4a;
+            opacity: 0.7;
+            z-index: 2;
+        }
+
+        .reel-wrap {
+            width: 120px;
+            height: 150px;
+            background:
+                radial-gradient(circle at 30% 30%, #d8d0b8 0%, #b8b09a 60%, #9a9280 100%);
+            border-radius: 2px;
+            box-shadow:
+                inset 0 -6px 0 #6a6458,
+                0 6px 0 #3a362e,
+                0 10px 20px rgba(0, 0, 0, 0.9),
+                inset 0 0 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            border: 1px solid #7a7468;
+            position: relative;
+            transform: rotate(-0.5deg);
+        }
+
+        .reel-wrap::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 15% 85%, rgba(80, 70, 50, 0.35) 0%, transparent 40%),
+                radial-gradient(circle at 85% 15%, rgba(60, 55, 40, 0.25) 0%, transparent 35%),
+                linear-gradient(120deg, transparent 40%, rgba(255, 255, 255, 0.08) 45%, transparent 50%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .reel-strip {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            will-change: transform;
+        }
+
+        .reel-strip .symbol {
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.4rem;
+            flex-shrink: 0;
+            background:
+                linear-gradient(180deg, #cfc7ad 0%, #b8b098 100%);
+            border-bottom: 1px solid #8a8470;
+            user-select: none;
+            text-shadow: 2px 2px 0 rgba(60, 55, 45, 0.35);
+            position: relative;
+        }
+
+        .reel-wrap.shake {
+            animation: shake 0.05s infinite alternate;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(-1px) rotate(-1.2deg); }
+            100% { transform: translateX(1px) rotate(1.2deg); }
+        }
+
+        /* ===== КНОПКА ===== */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 15px 0 10px;
+        }
+
+        .spin-btn {
+            position: relative;
+            background: #ff8c2a;
+            border: 3px solid #1a1a14;
+            padding: 16px 50px;
+            font-size: 1.7rem;
+            font-weight: 400;
+            color: #1a1a14;
+            font-family: 'Permanent Marker', cursive;
+            letter-spacing: 2px;
+            border-radius: 2px;
+            box-shadow:
+                6px 6px 0 #1a1a14,
+                10px 10px 0 rgba(0, 0, 0, 0.4),
+                0 0 35px rgba(255, 140, 42, 0.5);
+            cursor: pointer;
+            transition: 0.08s linear;
+            transform: rotate(-1.5deg);
+            text-transform: uppercase;
+            text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .spin-btn::before {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border: 1px dashed rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+
+        .spin-btn:hover {
+            background: #ffa040;
+            transform: rotate(0.5deg) scale(1.03);
+        }
+
+        .spin-btn:active {
+            transform: rotate(-1.5deg) translate(4px, 4px);
+            box-shadow: 2px 2px 0 #1a1a14, 0 0 25px rgba(255, 140, 42, 0.7);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.55;
+            transform: rotate(-1.5deg) translate(3px, 3px);
+            box-shadow: 3px 3px 0 #1a1a14;
+            pointer-events: none;
+            filter: grayscale(0.5);
+        }
+
+        /* ===== СООБЩЕНИЕ ===== */
+        .message {
+            margin-top: 25px;
+            padding: 16px 22px;
+            font-size: 1.5rem;
+            font-weight: 400;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #1e1e18;
+            color: #d8d0b8;
+            font-family: 'Permanent Marker', cursive;
+            letter-spacing: 1px;
+            border: 2px solid rgba(168, 216, 234, 0.4);
+            box-shadow:
+                inset 0 0 25px rgba(0, 0, 0, 0.9),
+                5px 5px 0 rgba(0, 0, 0, 0.5),
+                0 0 15px rgba(168, 216, 234, 0.2);
+            transition: 0.3s;
+            position: relative;
+            transform: rotate(0.4deg);
+        }
+
+        .message::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 30%;
+            width: 60px;
+            height: 16px;
+            background: rgba(168, 216, 234, 0.3);
+            border: 1px dashed rgba(168, 216, 234, 0.4);
+            transform: rotate(-3deg);
+            z-index: 2;
+        }
+
+        .message.win {
+            background: #24241c;
+            border-color: #ff8c2a;
+            color: #ffb060;
+            text-shadow: 0 0 20px rgba(255, 140, 42, 0.7);
+            animation: pulse 0.8s ease-in-out 3;
+        }
+
+        .message.big-win {
+            background: #2e2010;
+            border-color: #ffcc00;
+            color: #ffd966;
+            text-shadow:
+                0 0 20px rgba(255, 204, 0, 0.9),
+                0 0 40px rgba(255, 140, 42, 0.6);
+            animation: pulse 0.5s ease-in-out 5;
+            font-size: 1.7rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: rotate(0.4deg) scale(1); }
+            50% { transform: rotate(0.4deg) scale(1.03); }
+        }
+
+        .footer {
+            margin-top: 22px;
+            color: #6b6b5a;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            opacity: 0.7;
+            font-family: 'Rubik Mono One', monospace;
+            transform: rotate(-1deg);
+        }
+
+        /* ===== ЭФФЕКТЫ ===== */
+        .effects-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        .firework-particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: fireworkExplode 1.8s ease-out forwards;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes fireworkExplode {
+            0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .paint-splash {
+            position: absolute;
+            border-radius: 50%;
+            animation: paintExplode 1.2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes paintExplode {
+            0% { transform: scale(0.1); opacity: 1; }
+            60% { opacity: 0.9; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .smoke-particle {
+            position: fixed;
+            top: 100vh;
+            background: radial-gradient(circle, rgba(180, 190, 180, 0.6) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: smokeRise linear forwards;
+            pointer-events: none;
+            z-index: 9998;
+            filter: blur(2px);
+        }
+
+        @keyframes smokeRise {
+            0% { transform: translateY(0) translateX(0) scale(0.5); opacity: 0.7; }
+            50% { transform: translateY(-40vh) translateX(20px) scale(1.5); opacity: 0.4; }
+            100% { transform: translateY(-100vh) translateX(-30px) scale(3); opacity: 0; }
+        }
+
+        .tag-pop {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9997;
+            font-size: 2.2rem;
+            font-family: 'Permanent Marker', cursive;
+            animation: tagFloat 2s ease-out forwards;
+            text-shadow: 2px 2px 0 #000, 0 0 20px currentColor;
+        }
+
+        @keyframes tagFloat {
+            0% { transform: translateY(0) scale(0.5) rotate(-10deg); opacity: 1; }
+            100% { transform: translateY(-200px) scale(1.8) rotate(15deg); opacity: 0; }
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 580px) {
+            .casino { padding: 25px 14px 35px; }
+            .reel-wrap { width: 90px; height: 120px; }
+            .reel-strip .symbol { height: 120px; font-size: 3.5rem; }
+            .spin-btn { font-size: 1.4rem; padding: 12px 32px; }
+            .header { font-size: 1.9rem; }
+            .message { font-size: 1.2rem; min-height: 70px; }
+            .message.big-win { font-size: 1.4rem; }
+            .bg-symbol { font-size: 1.8rem; }
+            .casino::before, .casino::after { width: 60px; height: 20px; }
+        }
+
+        @media (max-width: 420px) {
+            .reel-wrap { width: 70px; height: 100px; }
+            .reel-strip .symbol { height: 100px; font-size: 2.8rem; }
+            .reels { gap: 6px; padding: 12px 6px; }
+            .header { font-size: 1.6rem; }
+            .bg-symbol { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-animation" id="bgAnimation"></div>
+
+    <div class="casino">
+        <div class="splatter orange"></div>
+        <div class="splatter blue"></div>
+
+        <div class="header" id="headerText">Табакошка</div>
+
+        <div class="reels">
+            <div class="reel-wrap" id="wrap1">
+                <div class="reel-strip" id="reel1"></div>
+            </div>
+            <div class="reel-wrap" id="wrap2">
+                <div class="reel-strip" id="reel2"></div>
+            </div>
+            <div class="reel-wrap" id="wrap3">
+                <div class="reel-strip" id="reel3"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="spin-btn" id="spinBtn">Крутануть</button>
+        </div>
+
+        <div class="message" id="msg">ЖМИ, ЕСЛИ НЕ ССЫШЬ</div>
+        <div class="footer">BIBURY ANIMATION · 2026 · 18+</div>
+    </div>
+
+    <!-- Фоновая музыка из файла audio1 (зацикленная, громкость 0.1) -->
+    <audio id="bgMusic" src="audio1.mp3" loop></audio>
+
+    <script>
+        (function() {
+            // ===== ФОНОВАЯ МУЗЫКА =====
+            const bgMusic = document.getElementById('bgMusic');
+            bgMusic.volume = 0.1; // Громкость 0.1
+
+            function startMusic() {
+                if (bgMusic.paused) {
+                    bgMusic.play().catch(() => {});
+                }
+            }
+
+            document.addEventListener('click', function initMusic() {
+                startMusic();
+                document.removeEventListener('click', initMusic);
+            }, { once: true });
+
+            document.addEventListener('keydown', function initMusicKey() {
+                startMusic();
+                document.removeEventListener('keydown', initMusicKey);
+            }, { once: true });
+
+            // ===== ЗВУКОВЫЕ ЭФФЕКТЫ (Web Audio API) =====
+            let audioCtx = null;
+
+            function initAudio() {
+                if (audioCtx) return;
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio не поддерживается');
+                }
+            }
+
+            function _tone(freq, type, start, dur, vol) {
+                if (!audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(vol, start);
+                    gain.gain.exponentialRampToValueAtTime(0.01, start + dur);
+                    osc.start(start);
+                    osc.stop(start + dur);
+                } catch (e) {}
+            }
+
+            function _noise(start, dur, vol) {
+                if (!audioCtx) return;
+                try {
+                    const bufferSize = audioCtx.sampleRate * dur;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buffer;
+                    const gain = audioCtx.createGain();
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 800;
+                    filter.Q.value = 1.5;
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    gain.gain.setValueAtTime(vol, start);
+                    gain.gain.exponentialRampToValueAtTime(0.01, start + dur);
+                    src.start(start);
+                    src.stop(start + dur);
+                } catch (e) {}
+            }
+
+            const SoundEffects = {
+                playSpin() {
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    _tone(180, 'sawtooth', now, 0.08, 0.04);
+                    _noise(now + 0.03, 0.06, 0.02);
+                },
+                playStop() {
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    _tone(140, 'square', now, 0.18, 0.09);
+                    _noise(now, 0.1, 0.05);
+                },
+                playWin() {
+                    if (!audioCtx) return;
+                    const notes = [330, 415, 523, 659];
+                    notes.forEach((f, i) => {
+                        _tone(f, 'square', audioCtx.currentTime + i * 0.13, 0.22, 0.06);
+                    });
+                },
+                playBigWin() {
+                    if (!audioCtx) return;
+                    const notes = [330, 392, 466, 523, 659, 784, 988];
+                    notes.forEach((f, i) => {
+                        _tone(f, 'sawtooth', audioCtx.currentTime + i * 0.1, 0.28, 0.07);
+                    });
+                },
+                playClick() {
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    _tone(500, 'square', now, 0.04, 0.05);
+                    _noise(now, 0.03, 0.03);
+                }
+            };
+
+            // ===== ФОНОВАЯ АНИМАЦИЯ =====
+            function initBackground() {
+                const container = document.getElementById('bgAnimation');
+                const symbols = [
+                    { ch: '🚬', cls: 'smoke' },
+                    { ch: '💨', cls: 'smoke' },
+                    { ch: '🚬', cls: 'smoke' },
+                    { ch: 'TABAKO', cls: 'tag' },
+                    { ch: 'NEKO', cls: 'tag' },
+                    { ch: 'ТАБАКО', cls: 'tag' },
+                    { ch: '🥫', cls: 'trash' },
+                    { ch: '🗑️', cls: 'trash' },
+                    { ch: '🍺', cls: 'trash' },
+                    { ch: '🐈', cls: 'butt' },
+                ];
+
+                for (let i = 0; i < 45; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'bg-symbol';
+                    const s = symbols[Math.floor(Math.random() * symbols.length)];
+                    el.textContent = s.ch;
+                    el.classList.add(s.cls);
+
+                    el.style.left = Math.random() * 100 + '%';
+                    el.style.fontSize = (1.2 + Math.random() * 2.2) + 'rem';
+                    el.style.animationDuration = (22 + Math.random() * 28) + 's';
+                    el.style.animationDelay = (Math.random() * 22) + 's';
+                    container.appendChild(el);
+                }
+            }
+
+            // ===== СИМВОЛЫ =====
+            const SYMBOLS = ['🚬', '💨', '🥫', '🍺', '🗑️', '🐈', '🛋️', '🍥'];
+
+            const reels = [
+                document.getElementById('reel1'),
+                document.getElementById('reel2'),
+                document.getElementById('reel3')
+            ];
+            const wraps = [
+                document.getElementById('wrap1'),
+                document.getElementById('wrap2'),
+                document.getElementById('wrap3')
+            ];
+            const spinBtn = document.getElementById('spinBtn');
+            const msg = document.getElementById('msg');
+            const headerText = document.getElementById('headerText');
+
+            let spinning = false;
+
+            headerText.addEventListener('mouseenter', function() {
+                this.textContent = 'Крутани, если смелый';
+            });
+
+            headerText.addEventListener('mouseleave', function() {
+                this.textContent = 'Табакошка';
+            });
+
+            function initReels() {
+                const init = [getRandom(), getRandom(), getRandom()];
+                init.forEach((sym, i) => {
+                    reels[i].innerHTML = `<div class="symbol">${sym}</div>`;
+                });
+            }
+
+            function getRandom() {
+                return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+            }
+
+            function getMessage(combo) {
+                const messages = {
+                    '🚬🚬🚬': 'ТРИ ОКУРКА, БЛЭТ! ЯНИКО ГОРДА!',
+                    '💨💨💨': 'ДЫМОВАЯ ЗАВЕСА! ТЕБЯ НЕ ВИДНО!',
+                    '🥫🥫🥫': 'ТРИ БАНКИ! УЖИН ИЗ МУСОРКИ!',
+                    '🍺🍺🍺': 'ТРИ ПИВА! СОСЕДКА ПЬЁТ ЗА ТЕБЯ!',
+                    '🗑️🗑️🗑️': 'ТРИ МУСОРКИ! ЧИСТО, КАК В РАЮ!',
+                    '🐈🐈🐈': 'ТРИ КОШКИ! ЯНИКО, ТЫ ЧО, РАЗМНОЖИЛАСЬ?',
+                    '🛋️🛋️🛋️': 'ТРИ ДИВАНА! МОЖНО ЛЕЖАТЬ ДО СМЕРТИ!',
+                    '🍥🍥🍥': 'ТРИ НАРУТО! ДАТТЕБАЁ!'
+                };
+                return messages[combo] || null;
+            }
+
+            function getRandomMessage() {
+                const phrases = [
+                    'НУ И ФИГНЯ... КРУТИ ЕЩЁ.',
+                    'ДЫМ РАССЕЯЛСЯ. ТЫ ПРОИГРАЛ.',
+                    'БАНКА ПУСТАЯ. КАК И ТВОЙ МОЗГ.',
+                    'КОШКА СМОТРИТ С ПРЕЗРЕНИЕМ.',
+                    'МУСОРКА ПЕРЕПОЛНЕНА. КАК И ТВОИ HOPES.',
+                    'СОСЕДКА УЖЕ ПЬЯНАЯ. А ТЫ?',
+                    'ДИВАН ЖДЁТ. ТЫ ПРОИГРАЛ.',
+                    'НАРУТО БЫ СПРАВИЛСЯ. А ТЫ НЕТ.'
+                ];
+                return phrases[Math.floor(Math.random() * phrases.length)];
+            }
+
+            function setMsg(text, type = '') {
+                msg.textContent = text;
+                msg.className = 'message';
+                if (type) msg.classList.add(type);
+            }
+
+            function createEffects() {
+                const container = document.createElement('div');
+                container.className = 'effects-container';
+                document.body.appendChild(container);
+
+                const paintColors = ['#ff8c2a', '#ff4a4a', '#7aff4a', '#4ac8ff', '#ffcc00', '#ff4ac8', '#a8d8ea'];
+                for (let i = 0; i < 12; i++) {
+                    const splash = document.createElement('div');
+                    splash.className = 'paint-splash';
+                    const color = paintColors[Math.floor(Math.random() * paintColors.length)];
+                    const size = 40 + Math.random() * 120;
+                    splash.style.cssText = `
+                        left: ${Math.random() * 100}%;
+                        top: ${Math.random() * 100}%;
+                        width: ${size}px;
+                        height: ${size}px;
+                        background: radial-gradient(circle, ${color} 0%, transparent 70%);
+                        filter: blur(1px);
+                        animation-delay: ${Math.random() * 0.4}s;
+                    `;
+                    container.appendChild(splash);
+                }
+
+                const colors = ['#ff8c2a', '#ffcc00', '#ff4a4a', '#7aff4a', '#a8d8ea'];
+                for (let burst = 0; burst < 5; burst++) {
+                    const cx = 10 + Math.random() * 80;
+                    const cy = 10 + Math.random() * 60;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    const particles = 25 + Math.floor(Math.random() * 20);
+
+                    for (let i = 0; i < particles; i++) {
+                        const p = document.createElement('div');
+                        p.className = 'firework-particle';
+                        const angle = Math.random() * 2 * Math.PI;
+                        const distance = 50 + Math.random() * 180;
+                        const tx = Math.cos(angle) * distance;
+                        const ty = Math.sin(angle) * distance;
+
+                        p.style.cssText = `
+                            left: ${cx}%;
+                            top: ${cy}%;
+                            color: ${color};
+                            --tx: ${tx}px;
+                            --ty: ${ty}px;
+                            width: ${4 + Math.random() * 8}px;
+                            height: ${4 + Math.random() * 8}px;
+                            animation-delay: ${Math.random() * 0.3}s;
+                            background: ${color};
+                            box-shadow: 0 0 12px ${color};
+                        `;
+                        container.appendChild(p);
+                    }
+                }
+
+                for (let i = 0; i < 40; i++) {
+                    const smoke = document.createElement('div');
+                    smoke.className = 'smoke-particle';
+                    smoke.style.cssText = `
+                        left: ${Math.random() * 100}%;
+                        animation-duration: ${3 + Math.random() * 3}s;
+                        animation-delay: ${Math.random() * 2}s;
+                        width: ${4 + Math.random() * 6}px;
+                        height: ${4 + Math.random() * 6}px;
+                    `;
+                    container.appendChild(smoke);
+                }
+
+                const tags = ['ТАБАКОШКА', 'НЕКО', '🚬', 'TABAKO', '18+', 'МУР', 'КРУТАНИ'];
+                for (let i = 0; i < 8; i++) {
+                    const tag = document.createElement('div');
+                    tag.className = 'tag-pop';
+                    tag.textContent = tags[Math.floor(Math.random() * tags.length)];
+                    tag.style.cssText = `
+                        left: ${5 + Math.random() * 85}%;
+                        top: ${20 + Math.random() * 60}%;
+                        font-size: ${1.8 + Math.random() * 2}rem;
+                        animation-duration: ${1.5 + Math.random() * 1.5}s;
+                        animation-delay: ${Math.random() * 1.5}s;
+                        color: ${['#ff8c2a', '#ffcc00', '#ff4a4a', '#7aff4a', '#a8d8ea'][Math.floor(Math.random() * 5)]};
+                    `;
+                    container.appendChild(tag);
+                }
+
+                setTimeout(() => container.remove(), 5000);
+            }
+
+            function spin() {
+                if (spinning) return;
+
+                spinning = true;
+                spinBtn.disabled = true;
+                setMsg('КРУТИМ... НЕ ДЫШИ.');
+
+                SoundEffects.playSpin();
+
+                const results = [getRandom(), getRandom(), getRandom()];
+
+                let spinCounter = 0;
+                const spinSoundInterval = setInterval(() => {
+                    SoundEffects.playSpin();
+                    spinCounter++;
+                    if (spinCounter > 8) clearInterval(spinSoundInterval);
+                }, 160);
+
+                reels.forEach((strip, i) => {
+                    wraps[i].classList.add('shake');
+                    let count = 0;
+                    const maxCount = 12 + Math.floor(Math.random() * 6);
+                    const interval = setInterval(() => {
+                        count++;
+                        const randomSym = getRandom();
+                        strip.innerHTML = `<div class="symbol">${randomSym}</div>`;
+                        if (count >= maxCount) {
+                            clearInterval(interval);
+                            wraps[i].classList.remove('shake');
+                            strip.innerHTML = `<div class="symbol">${results[i]}</div>`;
+
+                            if (i === 2) {
+                                setTimeout(() => {
+                                    SoundEffects.playStop();
+
+                                    const combo = results.join('');
+                                    const winMsg = getMessage(combo);
+
+                                    if (winMsg) {
+                                        const isBig = ['🚬🚬🚬', '🗑️🗑️🗑️', '🐈🐈🐈'].includes(combo);
+                                        setMsg(`🔥 ${winMsg} 🔥`, isBig ? 'big-win' : 'win');
+                                        createEffects();
+                                        isBig ? SoundEffects.playBigWin() : SoundEffects.playWin();
+                                    } else {
+                                        if (results[0] === results[1] || results[1] === results[2] || results[0] === results[2]) {
+                                            setMsg(`ПОЧТИ! ${results.join(' ')}`);
+                                        } else {
+                                            setMsg(`${getRandomMessage()} ${results.join(' ')}`);
+                                        }
+                                    }
+
+                                    spinning = false;
+                                    spinBtn.disabled = false;
+                                }, 400);
+                            }
+                        }
+                    }, 60 + Math.random() * 40);
+                });
+            }
+
+            spinBtn.addEventListener('click', function() {
+                initAudio();
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                SoundEffects.playClick();
+                spin();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    e.preventDefault();
+                    initAudio();
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                    SoundEffects.playClick();
+                    spin();
+                }
+            });
+
+            // ===== СТАРТ =====
+            initBackground();
+            initReels();
+            setMsg('ЖМИ, ЕСЛИ НЕ ССЫШЬ');
+        })();
+    </script>
+
+</body>
+</html>
