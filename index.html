@@ -67,72 +67,6 @@
             mix-blend-mode: overlay;
         }
 
-        /* ===== Кнопка отключения звука видео ===== */
-        .mute-btn {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            z-index: 10000;
-            width: 52px;
-            height: 52px;
-            border-radius: 6px;
-            background: rgba(30, 30, 24, 0.85);
-            border: 2px solid var(--frame-color);
-            color: var(--frame-color);
-            font-size: 1.4rem;
-            font-family: 'Rubik Mono One', sans-serif;
-            font-weight: 900;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 0 20px var(--frame-glow);
-            transition: 0.2s ease;
-            backdrop-filter: blur(4px);
-            user-select: none;
-        }
-
-        .mute-btn:hover {
-            transform: scale(1.1);
-            box-shadow: 0 0 30px var(--frame-glow);
-        }
-
-        .mute-btn.muted {
-            color: #6b6b5a;
-            border-color: #6b6b5a;
-            box-shadow: none;
-            background: rgba(20, 20, 15, 0.7);
-        }
-
-        /* ===== ФОН: летающие теги ===== */
-        .bg-animation {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 2;
-            overflow: hidden;
-        }
-
-        .bg-symbol {
-            position: absolute;
-            animation: floatSymbol linear infinite;
-            user-select: none;
-            opacity: 0.15;
-            font-family: 'Permanent Marker', cursive;
-        }
-
-        .bg-symbol.smoke { color: #9aa89a; text-shadow: 0 0 12px rgba(150, 170, 150, 0.5); }
-        .bg-symbol.butt { color: #d0b070; text-shadow: 0 0 10px rgba(208, 176, 112, 0.4); }
-        .bg-symbol.tag { color: #ff8c2a; text-shadow: 0 0 15px rgba(255, 140, 42, 0.6); font-size: 1.4rem; }
-        .bg-symbol.trash { color: #6b7a6b; }
-
-        @keyframes floatSymbol {
-            0% { transform: translateY(110vh) rotate(-15deg) scale(0.6); opacity: 0; }
-            12% { opacity: 0.2; }
-            88% { opacity: 0.2; }
-            100% { transform: translateY(-10vh) rotate(25deg) scale(1.2); opacity: 0; }
-        }
-
         /* ===== КОРПУС АВТОМАТА ===== */
         .casino {
             max-width: 780px;
@@ -462,17 +396,7 @@
             50% { transform: rotate(0.4deg) scale(1.03); }
         }
 
-        .footer {
-            margin-top: 22px;
-            color: #6b6b5a;
-            font-size: 0.75rem;
-            letter-spacing: 3px;
-            opacity: 0.7;
-            font-family: 'Rubik Mono One', monospace;
-            transform: rotate(-1deg);
-        }
-
-        /* ===== ЭФФЕКТЫ ===== */
+        /* ===== ЭФФЕКТЫ ВЫИГРЫША ===== */
         .effects-container {
             position: fixed;
             inset: 0;
@@ -547,9 +471,7 @@
             .header { font-size: 1.9rem; }
             .message { font-size: 1.2rem; min-height: 70px; }
             .message.big-win { font-size: 1.4rem; }
-            .bg-symbol { font-size: 1.8rem; }
             .casino::before, .casino::after { width: 60px; height: 20px; }
-            .mute-btn { width: 44px; height: 44px; font-size: 1.1rem; top: 12px; right: 12px; }
         }
 
         @media (max-width: 420px) {
@@ -557,7 +479,6 @@
             .reel-strip .symbol { height: 100px; font-size: 2.8rem; }
             .reels { gap: 6px; padding: 12px 6px; }
             .header { font-size: 1.6rem; }
-            .bg-symbol { font-size: 1.4rem; }
         }
     </style>
 </head>
@@ -567,11 +488,6 @@
     <video id="bgVideo" class="bg-video" autoplay muted loop playsinline>
         <source src="video1.mp4" type="video/mp4">
     </video>
-
-    <!-- Кнопка отключения звука ВИДЕО (звуки казино остаются) -->
-    <button class="mute-btn" id="muteBtn" title="Отключить/включить звук видео">V</button>
-
-    <div class="bg-animation" id="bgAnimation"></div>
 
     <div class="casino">
         <div class="splatter orange"></div>
@@ -596,19 +512,14 @@
         </div>
 
         <div class="message" id="msg">ЖМИ, ЕСЛИ НЕ ССЫШЬ</div>
-        <div class="footer">BIBURY ANIMATION · 2026 · 18+</div>
     </div>
 
     <script>
         (function() {
             // ===== ВИДЕО И ЕГО ЗВУК =====
             const bgVideo = document.getElementById('bgVideo');
-            const muteBtn = document.getElementById('muteBtn');
-
-            // Громкость видео 0.1
             bgVideo.volume = 0.1;
 
-            // Автозапуск видео со звуком (браузеры блокируют автозвук — стартуем при первом клике)
             let videoStarted = false;
 
             function startVideoWithSound() {
@@ -616,13 +527,11 @@
                 bgVideo.muted = false;
                 bgVideo.volume = 0.1;
                 bgVideo.play().catch(() => {
-                    // если всё ещё блокируется — остаёмся в mute, пользователь нажмёт V
                     bgVideo.muted = true;
                 });
                 videoStarted = true;
             }
 
-            // При первом клике/пробеле включаем звук видео
             document.addEventListener('click', function initVideoSound() {
                 startVideoWithSound();
                 document.removeEventListener('click', initVideoSound);
@@ -633,24 +542,23 @@
                 document.removeEventListener('keydown', initVideoSoundKey);
             }, { once: true });
 
-            // Кнопка V — отключает/включает ТОЛЬКО звук видео
-            let isMuted = false;
+            // ===== КЛАВИША V — MUTE/UNMUTE ТОЛЬКО ЗВУКА ВИДЕО =====
+            let isVideoMuted = false;
 
-            muteBtn.addEventListener('click', function(e) {
-                e.stopPropagation(); // чтобы не триггерить общий обработчик
-                isMuted = !isMuted;
+            document.addEventListener('keydown', (e) => {
+                const isV = e.code === 'KeyV' || e.key.toLowerCase() === 'v' || e.key.toLowerCase() === 'м';
 
-                if (isMuted) {
-                    bgVideo.muted = true;
-                    muteBtn.classList.add('muted');
-                    muteBtn.textContent = '✕';
-                } else {
-                    bgVideo.muted = false;
-                    bgVideo.volume = 0.1;
-                    muteBtn.classList.remove('muted');
-                    muteBtn.textContent = 'V';
-                    // на случай, если браузер поставил на паузу
-                    if (bgVideo.paused) bgVideo.play().catch(() => {});
+                if (isV && !e.repeat) {
+                    e.preventDefault();
+                    isVideoMuted = !isVideoMuted;
+
+                    if (isVideoMuted) {
+                        bgVideo.muted = true;
+                    } else {
+                        bgVideo.muted = false;
+                        bgVideo.volume = 0.1;
+                        if (bgVideo.paused) bgVideo.play().catch(() => {});
+                    }
                 }
             });
 
@@ -741,37 +649,6 @@
                 }
             };
 
-            // ===== ФОНОВАЯ АНИМАЦИЯ =====
-            function initBackground() {
-                const container = document.getElementById('bgAnimation');
-                const symbols = [
-                    { ch: '🚬', cls: 'smoke' },
-                    { ch: '💨', cls: 'smoke' },
-                    { ch: '🚬', cls: 'smoke' },
-                    { ch: 'TABAKO', cls: 'tag' },
-                    { ch: 'NEKO', cls: 'tag' },
-                    { ch: 'ТАБАКО', cls: 'tag' },
-                    { ch: '🥫', cls: 'trash' },
-                    { ch: '🗑️', cls: 'trash' },
-                    { ch: '🍺', cls: 'trash' },
-                    { ch: '🐈', cls: 'butt' },
-                ];
-
-                for (let i = 0; i < 45; i++) {
-                    const el = document.createElement('div');
-                    el.className = 'bg-symbol';
-                    const s = symbols[Math.floor(Math.random() * symbols.length)];
-                    el.textContent = s.ch;
-                    el.classList.add(s.cls);
-
-                    el.style.left = Math.random() * 100 + '%';
-                    el.style.fontSize = (1.2 + Math.random() * 2.2) + 'rem';
-                    el.style.animationDuration = (22 + Math.random() * 28) + 's';
-                    el.style.animationDelay = (Math.random() * 22) + 's';
-                    container.appendChild(el);
-                }
-            }
-
             // ===== СИМВОЛЫ =====
             const SYMBOLS = ['🚬', '💨', '🥫', '🍺', '🗑️', '🐈', '🛋️', '🍥'];
 
@@ -792,7 +669,7 @@
             let spinning = false;
 
             headerText.addEventListener('mouseenter', function() {
-                this.textContent = 'Крутани, если смелый';
+                this.textContent = 'НУ ЧЁ, СЛАБО?';
             });
 
             headerText.addEventListener('mouseleave', function() {
@@ -812,28 +689,32 @@
 
             function getMessage(combo) {
                 const messages = {
-                    '🚬🚬🚬': 'ТРИ ОКУРКА, БЛЭТ! ЯНИКО ГОРДА!',
-                    '💨💨💨': 'ДЫМОВАЯ ЗАВЕСА! ТЕБЯ НЕ ВИДНО!',
-                    '🥫🥫🥫': 'ТРИ БАНКИ! УЖИН ИЗ МУСОРКИ!',
-                    '🍺🍺🍺': 'ТРИ ПИВА! СОСЕДКА ПЬЁТ ЗА ТЕБЯ!',
-                    '🗑️🗑️🗑️': 'ТРИ МУСОРКИ! ЧИСТО, КАК В РАЮ!',
-                    '🐈🐈🐈': 'ТРИ КОШКИ! ЯНИКО, ТЫ ЧО, РАЗМНОЖИЛАСЬ?',
-                    '🛋️🛋️🛋️': 'ТРИ ДИВАНА! МОЖНО ЛЕЖАТЬ ДО СМЕРТИ!',
-                    '🍥🍥🍥': 'ТРИ НАРУТО! ДАТТЕБАЁ!'
+                    '🚬🚬🚬': 'ТРИ ОКУРКА, БЛЭТ! ЯНИКО В ШОКЕ, ТЫ НЕ БОМЖ!',
+                    '💨💨💨': 'ДЫМА НАПУСТИЛ, А ТОЛКУ НОЛЬ!',
+                    '🥫🥫🥫': 'ТРИ БАНКИ! УЖИН С МУСОРКИ — ТВОЙ УРОВЕНЬ!',
+                    '🍺🍺🍺': 'ТРИ ПИВА! СОСЕДКА-АЛКАШКА ТОБОЙ ГОРДИТСЯ!',
+                    '🗑️🗑️🗑️': 'ТРИ МУСОРКИ! ЧИСТО ТОЛЬКО У ТЕБЯ В ГОЛОВЕ!',
+                    '🐈🐈🐈': 'ТРИ КОШКИ! ЕБАТЬ, ТЫ ЧО, РАЗМНОЖИЛСЯ?',
+                    '🛋️🛋️🛋️': 'ТРИ ДИВАНА! ЛЕЖАТЬ ДО СМЕРТИ — ЭТО ПРО ТЕБЯ!',
+                    '🍥🍥🍥': 'ТРИ НАРУТО! ДАТТЕБАЁ, ХУЛИ!'
                 };
                 return messages[combo] || null;
             }
 
             function getRandomMessage() {
                 const phrases = [
-                    'НУ И ФИГНЯ... КРУТИ ЕЩЁ.',
-                    'ДЫМ РАССЕЯЛСЯ. ТЫ ПРОИГРАЛ.',
-                    'БАНКА ПУСТАЯ. КАК И ТВОЙ МОЗГ.',
-                    'КОШКА СМОТРИТ С ПРЕЗРЕНИЕМ.',
-                    'МУСОРКА ПЕРЕПОЛНЕНА. КАК И ТВОИ HOPES.',
-                    'СОСЕДКА УЖЕ ПЬЯНАЯ. А ТЫ?',
-                    'ДИВАН ЖДЁТ. ТЫ ПРОИГРАЛ.',
-                    'НАРУТО БЫ СПРАВИЛСЯ. А ТЫ НЕТ.'
+                    'НУ И ХУЙНЯ... КРУТИ ЕЩЁ.',
+                    'ДЫМ РАССЕЯЛСЯ, А ТЫ ВСЁ ТАКОЙ ЖЕ ЛОХ.',
+                    'БАНКА ПУСТАЯ, КАК И ТВОЙ КОШЕЛЁК.',
+                    'КОШКА СМОТРИТ НА ТЕБЯ КАК НА ГОВНО.',
+                    'МУСОРКА ПЕРЕПОЛНЕНА. КАК И ТВОИ МЕЧТЫ.',
+                    'СОСЕДКА УЖЕ ПЬЯНАЯ, А ТЫ ВСЁ ПРОИГРЫВАЕШЬ.',
+                    'ДИВАН ЖДЁТ. ТЫ ПРОИГРАЛ, ЧУВАК.',
+                    'НАРУТО БЫ СПРАВИЛСЯ. А ТЫ — НЕТ.',
+                    'ПОЗОР. ПРОСТО ПОЗОР.',
+                    'ИДИ ПРОВЕТРИСЬ, БОМЖ.',
+                    'ДАЖЕ ЯНИКО НЕ ВЕРИТ В ТЕБЯ.',
+                    'ТЫ ХУЖЕ ОКУРКА В ГРЯЗНОЙ ПЕПЕЛЬНИЦЕ.'
                 ];
                 return phrases[Math.floor(Math.random() * phrases.length)];
             }
@@ -911,8 +792,8 @@
                     container.appendChild(smoke);
                 }
 
-                const tags = ['ТАБАКОШКА', 'НЕКО', '🚬', 'TABAKO', '18+', 'МУР', 'КРУТАНИ'];
-                for (let i = 0; i < 8; i++) {
+                const tags = ['ТАБАКОШКА', 'НЕКО', '🚬', '💨', '🐈', 'TABAKO', '18+', 'МУР', 'КРУТАНИ', '🥫', '🍺', '🗑️', 'ПОЗОР', 'ЛОХ'];
+                for (let i = 0; i < 10; i++) {
                     const tag = document.createElement('div');
                     tag.className = 'tag-pop';
                     tag.textContent = tags[Math.floor(Math.random() * tags.length)];
@@ -935,7 +816,7 @@
 
                 spinning = true;
                 spinBtn.disabled = true;
-                setMsg('КРУТИМ... НЕ ДЫШИ.');
+                setMsg('КРУТИМ... НЕ ДЫШИ, ЛОХ.');
 
                 SoundEffects.playSpin();
 
@@ -975,7 +856,7 @@
                                         isBig ? SoundEffects.playBigWin() : SoundEffects.playWin();
                                     } else {
                                         if (results[0] === results[1] || results[1] === results[2] || results[0] === results[2]) {
-                                            setMsg(`ПОЧТИ! ${results.join(' ')}`);
+                                            setMsg(`ПОЧТИ, НО ВСЁ РАВНО ХУЙНЯ! ${results.join(' ')}`);
                                         } else {
                                             setMsg(`${getRandomMessage()} ${results.join(' ')}`);
                                         }
@@ -1008,7 +889,6 @@
             });
 
             // ===== СТАРТ =====
-            initBackground();
             initReels();
             setMsg('ЖМИ, ЕСЛИ НЕ ССЫШЬ');
         })();
